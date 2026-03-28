@@ -33,6 +33,11 @@ namespace CMS.Controllers
                 .SortByDescending(c => c.CreatedDate)
                 .ToListAsync();
 
+            ViewBag.Total = complaints.Count;
+            ViewBag.Pending = complaints.Count(c => c.Status == "Pending");
+            ViewBag.InProgress = complaints.Count(c => c.Status == "In Progress" || c.Status == "Assigned");
+            ViewBag.Resolved = complaints.Count(c => c.Status == "Resolved");
+
             return View(complaints);
         }
 

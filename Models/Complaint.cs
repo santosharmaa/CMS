@@ -25,6 +25,8 @@ namespace CMS.Models
         // Pending, Assigned, Resolved
         public string Status { get; set; } = "Pending";
 
+        public string? AttachmentPath { get; set; }
+
         public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
     }
 }

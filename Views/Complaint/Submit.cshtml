@@ -296,7 +296,7 @@
 <div class="container mt-4 mb-5">
     <div class="row">
         <div class="col-12">
-            <div id="alertMessage"></div>
+
             
             <div class="reg-page">
                 <form id="complaintForm" method="post">
@@ -516,7 +516,12 @@
 
                 var description = $('#Description').val();
                 if(description.length < 200) {
-                    $('#alertMessage').html('<div class="alert alert-danger">Description must be at least 200 characters long.</div>');
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Description Too Short',
+                        text: 'Description must be at least 200 characters long.',
+                        confirmButtonColor: '#2563eb'
+                    });
                     return;
                 }
 
@@ -542,15 +547,31 @@
                     data: JSON.stringify(formData),
                     success: function (response) {
                         if (response.success) {
-                            $('#alertMessage').html('<div class="alert alert-success">Complaint Submitted Successfully! Complaint No: ' + response.complaintNo + '</div>');
-                            $('#complaintForm')[0].reset();
-                            $('#descCount').text('0 / 200 (Min)').css('color', 'red');
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Success!',
+                                text: 'Complaint Submitted Successfully! Complaint No: ' + response.complaintNo,
+                                confirmButtonColor: '#2563eb'
+                            }).then(() => {
+                                $('#complaintForm')[0].reset();
+                                $('#descCount').text('0 / 200 (Min)').css('color', 'red');
+                            });
                         } else {
-                            $('#alertMessage').html('<div class="alert alert-danger">Error: ' + response.message + '</div>');
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: response.message,
+                                confirmButtonColor: '#2563eb'
+                            });
                         }
                     },
                     error: function () {
-                        $('#alertMessage').html('<div class="alert alert-danger">An error occurred while submitting the form.</div>');
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Oops...',
+                            text: 'An error occurred while submitting the form.',
+                            confirmButtonColor: '#2563eb'
+                        });
                     }
                 });
             });

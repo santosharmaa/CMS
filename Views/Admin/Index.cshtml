@@ -1,126 +1,428 @@
 @model IEnumerable<CMS.Models.Complaint>
 
 @{
-    ViewData["Title"] = "Admin Dashboard";
+    ViewData["Title"] = "Executive Admin Command";
+    var total = ViewBag.Total ?? 0;
+    var pending = ViewBag.Pending ?? 0;
+    var inProgress = ViewBag.InProgress ?? 0;
+    var resolved = ViewBag.Resolved ?? 0;
 }
 
-<h2 class="mt-4 mb-4">Admin Dashboard - Central Registry</h2>
+<style>
+    :root {
+        --admin-bg: #f5f7f9;
+        --tile-bg: #ffffff;
+        --accent-purple: #8b5cf6;
+        --accent-blue: #3b82f6;
+        --accent-emerald: #10b981;
+        --accent-rose: #f43f5e;
+    }
 
-<div class="row mb-3">
-    <div class="col-md-4">
-        <input type="text" id="searchInput" class="form-control" placeholder="Search by Complaint No..." />
+    body {
+        background-color: var(--admin-bg);
+    }
+
+    .admin-wrapper {
+        padding: 50px 0 100px 0;
+        animation: adminPageIn 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Vibrant Admin Metric Tiles */
+    .metric-flex {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 25px;
+        margin-bottom: 50px;
+    }
+
+    .metric-tile-pro {
+        background: var(--tile-bg);
+        border-radius: 30px;
+        padding: 30px;
+        border: 1px solid #e5e7eb;
+        position: relative;
+        transition: all 0.4s ease;
+        overflow: hidden;
+    }
+
+    .metric-tile-pro:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.1);
+        border-color: #d1d5db;
+    }
+
+    .tile-glow {
+        position: absolute;
+        width: 100px;
+        height: 100px;
+        filter: blur(50px);
+        opacity: 0.1;
+        top: -20px;
+        right: -20px;
+        border-radius: 50%;
+    }
+
+    .tile-info {
+        position: relative;
+        z-index: 1;
+    }
+
+    .t-icon-box {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 20px;
+    }
+
+    .t-val { font-size: 2.25rem; font-weight: 800; color: #111827; letter-spacing: -1px; margin-bottom: 5px; }
+    .t-label { font-size: 0.75rem; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.1em; }
+
+    /* Sticky Search Command Center */
+    .command-strip {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        border: 1px solid #e5e7eb;
+        border-radius: 20px;
+        padding: 18px 30px;
+        margin-bottom: 35px;
+        display: flex;
+        gap: 20px;
+        align-items: center;
+        position: sticky;
+        top: 25px;
+        z-index: 1000;
+        box-shadow: 0 10px 15px -3px rgba(0,0,0,0.04);
+    }
+
+    .pro-input {
+        background: transparent;
+        border: none;
+        padding: 10px;
+        flex: 1;
+        font-weight: 600;
+        color: #1f2937;
+    }
+    .pro-input:focus { outline: none; }
+
+    .pro-select {
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 10px 15px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #4b5563;
+        background: white;
+    }
+
+    /* Executive Registry Table */
+    .registry-shell {
+        background: white;
+        border-radius: 35px;
+        border: 1px solid #e5e7eb;
+        overflow: hidden;
+        margin-bottom: 50px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+    }
+
+    .registry-head {
+        padding: 25px 40px;
+        border-bottom: 1px solid #f3f4f6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .admin-table-vibrant {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .admin-table-vibrant th {
+        background: #f9fafb;
+        padding: 18px 40px;
+        text-align: left;
+        font-size: 0.7rem;
+        font-weight: 800;
+        color: #9ca3af;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+    }
+
+    .admin-table-vibrant td {
+        padding: 22px 40px;
+        border-bottom: 1px solid #f3f4f6;
+        vertical-align: middle;
+    }
+
+    .admin-table-vibrant tr:hover td {
+        background: #fbfcfe;
+    }
+
+    /* No transform: scale here - Fix scroll bar issue */
+    .admin-table-vibrant tr:hover {
+        background: #fbfcfe;
+    }
+
+    .p-badge {
+        padding: 6px 16px;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+    /* Analytics Bottom */
+    .stats-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+    }
+
+    .stats-panel {
+        background: white;
+        border-radius: 35px;
+        padding: 40px;
+        border: 1px solid #e5e7eb;
+    }
+
+    .stats-panel h5 { font-weight: 800; margin-bottom: 30px; display: flex; align-items: center; gap: 10px; }
+
+    @@keyframes adminPageIn {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    @@media (max-width: 1024px) {
+        .command-strip { flex-direction: column; position: static; }
+        .stats-container { grid-template-columns: 1fr; }
+    }
+</style>
+
+<div class="container admin-wrapper">
+    <div class="mb-5">
+        <h2 class="fw-black mb-1" style="font-weight: 900; letter-spacing: -1.5px; color: #111827;">System Command Center</h2>
+        <p class="text-muted small">Global administration of citizen service records</p>
     </div>
-    <div class="col-md-4">
-        <select id="statusFilter" class="form-select">
-            <option value="">All Statuses</option>
-            <option value="Pending">Pending</option>
+
+    <!-- Metrics Flex: High Vibrancy -->
+    <div class="metric-flex">
+        <div class="metric-tile-pro">
+            <div class="tile-glow" style="background: var(--accent-blue);"></div>
+            <div class="tile-info">
+                <div class="t-icon-box" style="background: #eff6ff; color: var(--accent-blue);"><i data-lucide="layers"></i></div>
+                <div class="t-val">@total</div>
+                <div class="t-label">Global Registry</div>
+            </div>
+        </div>
+        <div class="metric-tile-pro">
+            <div class="tile-glow" style="background: var(--accent-rose);"></div>
+            <div class="tile-info">
+                <div class="t-icon-box" style="background: #fff1f2; color: var(--accent-rose);"><i data-lucide="alert-circle"></i></div>
+                <div class="t-val">@pending</div>
+                <div class="t-label">Awaiting Initial Action</div>
+            </div>
+        </div>
+        <div class="metric-tile-pro">
+            <div class="tile-glow" style="background: #d97706;"></div>
+            <div class="tile-info">
+                <div class="t-icon-box" style="background: #fff7ed; color: #d97706;"><i data-lucide="activity"></i></div>
+                <div class="t-val">@inProgress</div>
+                <div class="t-label">Active Processing</div>
+            </div>
+        </div>
+        <div class="metric-tile-pro">
+            <div class="tile-glow" style="background: var(--accent-emerald);"></div>
+            <div class="tile-info">
+                <div class="t-icon-box" style="background: #ecfdf5; color: var(--accent-emerald);"><i data-lucide="check-circle-2"></i></div>
+                <div class="t-val">@resolved</div>
+                <div class="t-label">Successfully Resolved</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Command Strip: Sticky Analytics -->
+    <div class="command-strip">
+        <i data-lucide="search" class="text-muted" style="width: 22px;"></i>
+        <input type="text" id="adminMasterSearch" class="pro-input" placeholder="Search by ID, Name or Mobile..." />
+        <select id="adminStatusFilter" class="pro-select">
+            <option value="">All Lifecycle Stages</option>
+            <option value="Pending">Unprocessed</option>
             <option value="Assigned">Assigned</option>
             <option value="In Progress">In Progress</option>
             <option value="Resolved">Resolved</option>
         </select>
+        <select id="adminDeptFilter" class="pro-select">
+            <option value="">All Units</option>
+            @foreach(var d in Model.Select(m => m.Department).Distinct())
+            {
+                <option value="@d">@d</option>
+            }
+        </select>
     </div>
-</div>
 
-<div class="card shadow-sm">
-    <div class="card-body table-responsive">
-        <table class="table table-hover table-bordered" id="adminTable">
-            <thead class="table-dark">
-                <tr>
-                    <th>Complaint No</th>
-                    <th>User ID (Mobile)</th>
-                    <th>Title</th>
-                    <th>Department</th>
-                    <th>Date</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model)
-                {
+    <!-- Main Incident Registry Table -->
+    <div class="registry-shell">
+        <div class="registry-head">
+            <h5 class="mb-0 fw-bold">Live Service Feed</h5>
+            <span class="text-muted small fw-semibold">Encrypted Node @Model.Count() records</span>
+        </div>
+        <div class="table-responsive" style="overflow: visible;">
+            <table class="admin-table-vibrant" id="systemRegistryTable">
+                <thead>
                     <tr>
-                        <td class="complaint-no">@item.ComplaintNo</td>
-                        <td>@item.UserId</td>
-                        <td>@item.ComplaintTitle</td>
-                        <td>@item.Department</td>
-                        <td>@item.CreatedDate.ToString("dd MMM yyyy")</td>
-                        <td class="status-cell">
-                            @if (item.Status == "Pending")
-                            {
-                                <span class="badge bg-danger">Pending</span>
-                            }
-                            else if (item.Status == "Assigned" || item.Status == "In Progress")
-                            {
-                                <span class="badge bg-warning text-dark">@item.Status</span>
-                            }
-                            else if (item.Status == "Resolved")
-                            {
-                                <span class="badge bg-success">Resolved</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary">@item.Status</span>
-                            }
-                        </td>
-                        <td>
-                            @if (item.Status == "Pending")
-                            {
-                                <form asp-action="UpdateStatus" method="post" style="display:inline;">
-                                    <input type="hidden" name="complaintId" value="@item.Id" />
-                                    <input type="hidden" name="status" value="Assigned" />
-                                    <button type="submit" class="btn btn-sm btn-primary">Assign</button>
-                                </form>
-                            }
-                            else if (item.Status == "Assigned" || item.Status == "In Progress")
-                            {
-                                <form asp-action="UpdateStatus" method="post" style="display:inline;">
-                                    <input type="hidden" name="complaintId" value="@item.Id" />
-                                    <input type="hidden" name="status" value="Resolved" />
-                                    <button type="submit" class="btn btn-sm btn-success">Resolve</button>
-                                </form>
-                            }
-                        </td>
+                        <th>Reference</th>
+                        <th>User Information</th>
+                        <th>State</th>
+                        <th>Allocation</th>
+                        <th>Command</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr class="v-admin-row">
+                            <td class="fw-bold row-id" style="color: var(--accent-purple)">#@item.ComplaintNo.Split('/').Last()</td>
+                            <td>
+                                <div class="fw-bold row-user">@item.UserId</div>
+                                <div class="text-muted small">@item.CreatedDate.ToString("dd MMM, yyyy")</div>
+                            </td>
+                            <td class="row-status">
+                                <span class="p-badge @(item.Status == "Pending" ? "bg-light text-danger border border-danger" : item.Status == "Resolved" ? "bg-light text-success border border-success" : "bg-light text-warning border border-warning")">
+                                    @item.Status
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-bold small row-dept">@item.Department</div>
+                                <div class="text-muted small text-truncate" style="max-width: 150px;">@item.ComplaintTitle</div>
+                            </td>
+                            <td>
+                                <div class="btn-group">
+                                    @if (item.Status == "Pending")
+                                    {
+                                        <form asp-action="UpdateStatus" method="post" style="display:inline;">
+                                            <input type="hidden" name="complaintId" value="@item.Id" />
+                                            <input type="hidden" name="status" value="Assigned" />
+                                            <button type="submit" class="btn btn-sm btn-dark px-3 rounded-3 me-2" style="font-size: 0.7rem; font-weight: 700;">Assign</button>
+                                        </form>
+                                    }
+                                    else if (item.Status == "Assigned" || item.Status == "In Progress")
+                                    {
+                                        <form asp-action="UpdateStatus" method="post" style="display:inline;">
+                                            <input type="hidden" name="complaintId" value="@item.Id" />
+                                            <input type="hidden" name="status" value="Resolved" />
+                                            <button type="submit" class="btn btn-sm btn-dark px-3 rounded-3 me-2" style="font-size: 0.7rem; font-weight: 700;">Resolve</button>
+                                        </form>
+                                    }
+                                    <button class="btn btn-sm btn-outline-secondary px-3 rounded-3" style="font-size: 0.7rem; font-weight: 700;" onclick="adminViewWorkflow('@item.ComplaintNo', '@item.Status')">Workflow</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Advanced Analytics Sections -->
+    <div class="stats-container">
+        <div class="stats-panel">
+            <h5><i data-lucide="layout-dashboard"></i> System State Analysis</h5>
+            <div style="height: 350px;"><canvas id="systemPieChart"></canvas></div>
+        </div>
+        <div class="stats-panel">
+            <h5><i data-lucide="bar-chart-3"></i> Unit Utilization</h5>
+            <div style="height: 350px;"><canvas id="systemBarChart"></canvas></div>
+        </div>
     </div>
 </div>
 
 @section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         $(document).ready(function () {
-            // Filter by search text
-            $('#searchInput').on('keyup', function () {
-                filterTable();
-            });
+            lucide.createIcons();
 
-            // Filter by status dropdown
-            $('#statusFilter').on('change', function () {
-                filterTable();
-            });
+            // Unified Filter Engine
+            $('#adminMasterSearch, #adminStatusFilter, #adminDeptFilter').on('input change', function () {
+                var search = $('#adminMasterSearch').val().toLowerCase();
+                var status = $('#adminStatusFilter').val();
+                var dept = $('#adminDeptFilter').val();
 
-            function filterTable() {
-                var searchText = $('#searchInput').val().toLowerCase();
-                var statusText = $('#statusFilter').val().toLowerCase();
-
-                $('#adminTable tbody tr').each(function () {
+                $('.v-admin-row').each(function () {
                     var $row = $(this);
                     
-                    var complaintNo = $row.find('.complaint-no').text().toLowerCase();
-                    // Just basic match since td class was not mapped cleanly, map by column index:
-                    var status = $row.find('.status-cell').text().toLowerCase();
+                    var matchSearch = $row.find('.row-id').text().toLowerCase().includes(search) || 
+                                     $row.find('.row-user').text().toLowerCase().includes(search);
+                    
+                    var matchStatus = status === "" || $row.find('.row-status').text().includes(status);
+                    var matchDept = dept === "" || $row.find('.row-dept').text() === dept;
 
-                    var matchesSearch = complaintNo.includes(searchText) || searchText === "";
-                    var matchesStatus = status.includes(statusText) || statusText === "";
-
-                    if (matchesSearch && matchesStatus) {
-                        $row.show();
-                    } else {
-                        $row.hide();
-                    }
+                    $row.toggle(matchSearch && matchStatus && matchDept);
                 });
-            }
+            });
+
+            // Modern Charts
+            new Chart(document.getElementById('systemPieChart').getContext('2d'), {
+                type: 'pie',
+                data: {
+                    labels: ['Pending', 'Active', 'Resolved'],
+                    datasets: [{
+                        data: [@pending, @inProgress, @resolved],
+                        backgroundColor: ['#f43f5e', '#d97706', '#10b981'],
+                        borderWidth: 10,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            const deptsRaw = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.GroupBy(m => m.Department).Select(g => new { Name = g.Key, Count = g.Count() })));
+            new Chart(document.getElementById('systemBarChart').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: deptsRaw.map(d => d.Name),
+                    datasets: [{
+                        label: 'Workload',
+                        data: deptsRaw.map(d => d.Count),
+                        backgroundColor: '#8b5cf6',
+                        borderRadius: 15
+                    }]
+                },
+                options: { 
+                    responsive: true, 
+                    maintainAspectRatio: false,
+                    scales: { y: { display:false }, x: { grid: { display : false } } },
+                    plugins: { legend: { display : false } }
+                }
+            });
         });
+
+        function adminViewWorkflow(id, status) {
+            let s = 1;
+            if (status == "Assigned") s = 2;
+            if (status == "In Progress") s = 3;
+            if (status == "Resolved") s = 4;
+
+            const content = `
+                <div style="text-align: left; font-family: sans-serif;">
+                    <div style="border-left: 2px solid #e5e7eb; padding-left: 20px; margin-left: 10px;">
+                        <div style="margin-bottom: 20px; position: relative;"><div style="position:absolute; left:-27px; width:12px; height:12px; border-radius:50%; background:${s>=1 ? '#8b5cf6':'#e5e7eb'}; top:4px;"></div><strong style="display:block; color:${s>=1?'#1f2937':'#9ca3af'}">Logged</strong><span style="font-size:0.75rem;color:#6b7280">System intake complete.</span></div>
+                        <div style="margin-bottom: 20px; position: relative;"><div style="position:absolute; left:-27px; width:12px; height:12px; border-radius:50%; background:${s>=2 ? '#8b5cf6':'#e5e7eb'}; top:4px;"></div><strong style="display:block; color:${s>=2?'#1f2937':'#9ca3af'}">Assigned</strong><span style="font-size:0.75rem;color:#6b7280">Officer allocation finished.</span></div>
+                        <div style="margin-bottom: 20px; position: relative;"><div style="position:absolute; left:-27px; width:12px; height:12px; border-radius:50%; background:${s>=3 ? '#8b5cf6':'#e5e7eb'}; top:4px;"></div><strong style="display:block; color:${s>=3?'#1f2937':'#9ca3af'}">Processing</strong><span style="font-size:0.75rem;color:#6b7280">Actively resolving incident.</span></div>
+                        <div style="position: relative;"><div style="position:absolute; left:-27px; width:12px; height:12px; border-radius:50%; background:${s>=4 ? '#8b5cf6':'#e5e7eb'}; top:4px;"></div><strong style="display:block; color:${s>=4?'#1f2937':'#9ca3af'}">Resolved</strong><span style="font-size:0.75rem;color:#6b7280">Closed by administration.</span></div>
+                    </div>
+                </div>
+            `;
+
+            Swal.fire({
+                title: 'Lifecycle Overview: ' + id,
+                html: content,
+                confirmButtonText: 'Command Close',
+                confirmButtonColor: '#1f2937',
+                customClass: { popup: 'rounded-35' }
+            });
+        }
     </script>
 }

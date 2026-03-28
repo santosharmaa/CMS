@@ -22,7 +22,7 @@ namespace CMS.Controllers
         [HttpGet]
         public IActionResult Login()
         {
-            return View();
+            return RedirectToAction("Index", "Home");
         }
 
         [HttpPost]
@@ -58,13 +58,29 @@ namespace CMS.Controllers
                         CookieAuthenticationDefaults.AuthenticationScheme,
                         new ClaimsPrincipal(claimsIdentity));
 
+                    if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                    {
+                        var redirectUrl = user.MobileNo == "admin" ? "/Admin/Index" : "/Complaint/Dashboard";
+                        return Ok(new { success = true, redirectUrl });
+                    }
+
                     if (user.MobileNo == "admin")
                         return RedirectToAction("Index", "Admin");
 
                     return RedirectToAction("Dashboard", "Complaint");
                 }
                 
+                if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                {
+                    return BadRequest(new { success = false, message = "Invalid login attempt. Please check your credentials." });
+                }
+
                 ModelState.AddModelError(string.Empty, "Invalid login attempt.");
+            }
+
+            if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+            {
+                return BadRequest(new { success = false, message = "Please fill in all required fields." });
             }
 
             return View(model);
@@ -73,7 +89,7 @@ namespace CMS.Controllers
         [HttpGet]
         public IActionResult Register()
         {
-            return View();
+            return RedirectToAction("DirectSubmit", "Complaint");
         }
 
         [HttpPost]
@@ -107,7 +123,7 @@ namespace CMS.Controllers
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            return RedirectToAction("Login");
+            return RedirectToAction("Index", "Home");
         }
     }
 }
