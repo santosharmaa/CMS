@@ -41,6 +41,7 @@ namespace CMS.Services
                 {
                     States = new List<string> { "CHD", "PUN", "HAR", "DEL" },
                     Cities = new List<string> { "Chandigarh", "Mohali", "Panchkula", "New Delhi" },
+                    Areas = new List<string> { "North Zone", "South Zone", "East Zone", "West Zone", "Central Mall" },
                     Departments = new List<DepartmentMaster>
                     {
                         new DepartmentMaster { Name = "Electrical", Code = "ELE" },
@@ -50,6 +51,44 @@ namespace CMS.Services
                     }
                 };
                 mastersCollection.InsertOne(masterData);
+            }
+
+            // Seed Users (Admin & Dept Heads)
+            var usersCollection = Users;
+            
+            // Check by MobileNo to ensure exact accounts exist
+            if (usersCollection.CountDocuments(u => u.MobileNo == "admin") == 0)
+            {
+                usersCollection.InsertOne(new User { 
+                    MobileNo = "admin", 
+                    Password = "admin", 
+                    FullName = "Super Administrator", 
+                    Role = "Admin" 
+                });
+            }
+
+            if (usersCollection.CountDocuments(u => u.MobileNo == "head_ele") == 0)
+            {
+                usersCollection.InsertOne(new User { 
+                    MobileNo = "head_ele", 
+                    Password = "password", 
+                    FullName = "Electrical Head (North)", 
+                    Role = "DeptHead", 
+                    Department = "ELE", 
+                    Area = "North Zone" 
+                });
+            }
+
+            if (usersCollection.CountDocuments(u => u.MobileNo == "head_wat") == 0)
+            {
+                usersCollection.InsertOne(new User { 
+                    MobileNo = "head_wat", 
+                    Password = "password", 
+                    FullName = "Water Head (South)", 
+                    Role = "DeptHead", 
+                    Department = "WAT", 
+                    Area = "South Zone" 
+                });
             }
         }
     }

@@ -12,6 +12,7 @@ namespace CMS.Models
 
         public List<string> States { get; set; } = new List<string>();
         public List<string> Cities { get; set; } = new List<string>();
+        public List<string> Areas { get; set; } = new List<string>();
         public List<DepartmentMaster> Departments { get; set; } = new List<DepartmentMaster>();
     }
 

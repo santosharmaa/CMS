@@ -245,6 +245,23 @@
                 </div>
             </div>
 
+            <div class="grid-2 mt-2">
+                <div class="form-group-custom">
+                    <label class="form-label-custom">Area Zone <span class="text-danger">*</span></label>
+                    <select id="Area" name="Area" class="form-control-custom" required>
+                        <option value="">Select Area</option>
+                    </select>
+                </div>
+                <div class="form-group-custom">
+                    <label class="form-label-custom">Assignment Information</label>
+                    <div id="assignmentStatus" class="form-control-custom d-flex align-items-center" style="background: #f1f5f9; border: 1px dashed #cbd5e1; height: 54px;">
+                        <span class="text-muted small">Select Dept & Area to see responsible officer</span>
+                    </div>
+                    <input type="hidden" id="AssignedToId" name="AssignedToId">
+                    <input type="hidden" id="AssignedToName" name="AssignedToName">
+                </div>
+            </div>
+
             <!-- SECTION 4: Detailed Description -->
             <div class="section-title mt-4">
                 <div class="section-number">4</div>
@@ -299,6 +316,30 @@
                 var d = $('#Department'); d.empty();
                 d.append('<option value="">Select Department</option>');
                 data.forEach(x => d.append($('<option>').val(x.code).text(x.name)));
+            });
+
+            $.get('/api/MasterData/areas', function(data) {
+                var a = $('#Area'); a.empty();
+                a.append('<option value="">Select Area</option>');
+                data.forEach(x => a.append($('<option>').val(x).text(x)));
+            });
+
+            // Auto-Assignment Logic
+            $('#Department, #Area').on('change', function() {
+                var dept = $('#Department').val();
+                var area = $('#Area').val();
+                
+                if (dept && area) {
+                    $.get('/api/MasterData/find-head?dept=' + dept + '&area=' + area, function(res) {
+                        $('#assignmentStatus').html('<span class="badge-dynamic">Responsible: ' + res.name + '</span>');
+                        $('#AssignedToId').val(res.id);
+                        $('#AssignedToName').val(res.name);
+                    }).fail(function() {
+                        $('#assignmentStatus').html('<span class="text-danger small fw-bold">Manual Assignment Required (Admin)</span>');
+                        $('#AssignedToId').val('');
+                        $('#AssignedToName').val('');
+                    });
+                }
             });
 
             // Char counter

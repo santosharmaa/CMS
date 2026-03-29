@@ -22,8 +22,14 @@ namespace CMS.Models
         public string Department { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
 
-        // Pending, Assigned, Resolved
+        // Pending, Assigned, In Progress, Resolved
         public string Status { get; set; } = "Pending";
+
+        public string? Area { get; set; }
+        
+        // Assigned to a specific Department Head (User Id)
+        public string? AssignedToId { get; set; }
+        public string? AssignedToName { get; set; }
 
         public string? AttachmentPath { get; set; }
 

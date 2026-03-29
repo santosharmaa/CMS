@@ -89,10 +89,13 @@ namespace CMS.Controllers
                     Description = model.Description,
                     State = model.State,
                     City = model.City,
+                    Area = model.Area,
                     Department = model.Department,
+                    AssignedToId = model.AssignedToId,
+                    AssignedToName = model.AssignedToName,
                     AttachmentPath = attachmentPath,
                     CreatedDate = DateTime.UtcNow,
-                    Status = "Pending"
+                    Status = string.IsNullOrEmpty(model.AssignedToId) ? "Pending" : "Assigned"
                 };
 
                 await _complaintService.CreateComplaintAsync(complaint);

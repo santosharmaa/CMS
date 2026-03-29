@@ -39,18 +39,9 @@ namespace CMS.Controllers
                     {
                         new Claim(ClaimTypes.NameIdentifier, user.MobileNo),
                         new Claim(ClaimTypes.Name, user.FullName),
+                        new Claim(ClaimTypes.Role, user.Role), // Use role from DB
                         new Claim("UserId", user.Id)
                     };
-
-                    // Basic role mapping
-                    if (user.MobileNo == "admin")
-                    {
-                        claims.Add(new Claim(ClaimTypes.Role, "Admin"));
-                    }
-                    else
-                    {
-                        claims.Add(new Claim(ClaimTypes.Role, "User"));
-                    }
 
                     var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
 
@@ -60,12 +51,14 @@ namespace CMS.Controllers
 
                     if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
                     {
-                        var redirectUrl = user.MobileNo == "admin" ? "/Admin/Index" : "/Complaint/Dashboard";
+                        var redirectUrl = user.Role == "Admin" ? "/Admin/Index" : 
+                                         user.Role == "DeptHead" ? "/Head/Dashboard" : 
+                                         "/Complaint/Dashboard";
                         return Ok(new { success = true, redirectUrl });
                     }
 
-                    if (user.MobileNo == "admin")
-                        return RedirectToAction("Index", "Admin");
+                    if (user.Role == "Admin") return RedirectToAction("Index", "Admin");
+                    if (user.Role == "DeptHead") return RedirectToAction("Dashboard", "Head");
 
                     return RedirectToAction("Dashboard", "Complaint");
                 }

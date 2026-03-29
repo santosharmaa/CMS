@@ -39,5 +39,21 @@ namespace CMS.Controllers
             if (master == null) return NotFound();
             return Ok(master.Departments);
         }
+
+        [HttpGet("areas")]
+        public async Task<IActionResult> GetAreas()
+        {
+            var master = await _context.Masters.Find(_ => true).FirstOrDefaultAsync();
+            if (master == null) return NotFound();
+            return Ok(master.Areas);
+        }
+
+        [HttpGet("find-head")]
+        public async Task<IActionResult> FindHead(string dept, string area)
+        {
+            var head = await _context.Users.Find(u => u.Role == "DeptHead" && u.Department == dept && u.Area == area).FirstOrDefaultAsync();
+            if (head == null) return NotFound(new { message = "No head assigned yet" });
+            return Ok(new { id = head.Id, name = head.FullName });
+        }
     }
 }
